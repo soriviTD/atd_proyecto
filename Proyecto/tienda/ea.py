@@ -1,4 +1,3 @@
-
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
@@ -12,14 +11,13 @@ import certifi
 import re
 import unicodedata
 
-
-# ----------------------- USO DE IA ------------------------------
-# ChatGPT se ha utilizado para mejorar la automatización del código
-# y optimizar la búsqueda y extracción de información de las tiendas.
-#
-# Claude se ha utilizado para facilitar la integración de este módulo
-# de tienda en el árbol binario del proyecto (proyecto.py).
-# ----------------------------------------------------------------
+'''
+----------------------- USO DE IA ------------------------------
+ChatGPT se ha utilizado para mejorar la automatización del código y optimizar la búsqueda y extracción
+de información de las tiendas.
+Claude se ha utilizado para facilitar la integración de este módulo de tienda en el árbol binario.
+----------------------------------------------------------------
+'''
 
 NOMBRE = 'EA'
 TIPOS = {'videojuego', 'dlc', 'moneda'}
@@ -33,11 +31,11 @@ CATEGORIAS = {
 
 _cambio_usd = None
 
-
-# ----------------------- USO DE IA ------------------------------
-# ChatGPT ayudó a mejorar la consulta y el almacenamiento
-# del tipo de cambio del BCE.
-# ----------------------------------------------------------------
+'''
+----------------------- USO DE IA ------------------------------
+#ChatGPT ayudó a mejorar la consulta y el almacenamiento del tipo de cambio del BCE.
+----------------------------------------------------------------
+'''
 def obtener_tipo_cambio():
     """
     Obtiene el cambio diario del BCE.
@@ -49,32 +47,26 @@ def obtener_tipo_cambio():
         return _cambio_usd
 
     url = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml'
-
     contexto = ssl.create_default_context(cafile=certifi.where())
 
     with urlopen(url, timeout=5, context=contexto) as respuesta:
         arbol = ET.parse(respuesta)
 
     for elemento in arbol.iter():
-
         if elemento.attrib.get('currency') == 'USD':
-
             _cambio_usd = Decimal(elemento.attrib['rate'])
             return _cambio_usd
 
     raise Exception('No se ha encontrado el cambio USD en el BCE')
 
-
-# ----------------------- USO DE IA ------------------------------
-# ChatGPT ayudó a mejorar la detección y conversión
-# de los precios.
-# ----------------------------------------------------------------
+'''
+----------------------- USO DE IA ------------------------------
+ChatGPT ayudó a mejorar la detección y conversión de los precios.
+----------------------------------------------------------------
+'''
 def convertir_precio(texto, cambio_usd):
-    """
-    Convierte un precio en euros o dólares a céntimos de euro.
-    """
-
-    # Solo se considera gratis si toda la línea lo indica.
+    #Convierte un precio en euros o dólares a céntimos de euro.
+    #Se considera gratis si toda la línea lo indica.
     if texto.strip().lower() in ('gratis', 'gratuito', 'free'):
         return 0
 
@@ -94,28 +86,26 @@ def convertir_precio(texto, cambio_usd):
     precio_texto = precio_texto.rstrip('.,')
 
     try:
-
         if moneda in ['USD', 'US$', '$']:
-
-            # Formato estadounidense: 49.99 o 1,299.99
+            #Formato estadounidense: 49.99 o 1,299.99
             precio_texto = precio_texto.replace(',', '')
             precio = Decimal(precio_texto)
 
             if cambio_usd is None:
                 return None
 
-            # El BCE expresa el cambio como dólares por cada euro.
-            precio = precio / cambio_usd
+            #El BCE expresa el cambio como dólares por cada euro.
+            precio = precio/cambio_usd
 
         else:
-            # Formato europeo: 49,99 o 1.299,99
+            #Formato europeo: 49,99 o 1.299,99
             if ',' in precio_texto:
                 precio_texto = precio_texto.replace('.', '')
                 precio_texto = precio_texto.replace(',', '.')
 
             precio = Decimal(precio_texto)
 
-        # El comparador guarda los precios en céntimos.
+        #El comparador guarda los precios en céntimos.
         return int(
             (precio * 100).quantize(
                 Decimal('1'),
@@ -126,32 +116,27 @@ def convertir_precio(texto, cambio_usd):
     except InvalidOperation:
         return None
 
-
-# ----------------------- USO DE IA ------------------------------
-# ChatGPT ayudó a reconocer búsquedas con tildes y símbolos diferentes.
-# ----------------------------------------------------------------
+'''
+----------------------- USO DE IA ------------------------------
+ChatGPT ayudó a reconocer búsquedas con tildes y símbolos diferentes.
+----------------------------------------------------------------
+'''
 def normalizar_texto(texto):
-
     texto = unicodedata.normalize('NFD', texto.lower())
-
     texto = ''.join(
         c for c in texto
         if unicodedata.category(c) != 'Mn'
     )
-
     texto = re.sub(r'[^a-z0-9]+', ' ', texto)
-
     return ' '.join(texto.split())
 
-
-# ----------------------- USO DE IA ------------------------------
-# ChatGPT ayudó a mejorar la configuración y automatización
-# del navegador Selenium.
-# ----------------------------------------------------------------
+'''
+----------------------- USO DE IA ------------------------------
+ChatGPT ayudó a mejorar la configuración y automatización del navegador Selenium.
+----------------------------------------------------------------
+'''
 def abrir_chrome():
-
     opciones = webdriver.ChromeOptions()
-
     opciones.add_argument('--headless=new')
     opciones.add_argument('--window-size=1920,1080')
     opciones.add_argument('--lang=es-ES')
@@ -169,44 +154,33 @@ def abrir_chrome():
     )
 
     driver = webdriver.Chrome(options=opciones)
-
     driver.set_page_load_timeout(15)
-
     return driver
 
 
 def abrir_pagina(driver, url):
-
     try:
         driver.get(url)
-
     except TimeoutException:
         pass
 
 
 def cerrar_chrome(driver):
-
     if driver is not None:
-
         try:
             driver.quit()
-
         except Exception:
             pass
 
-
-# ----------------------- USO DE IA ------------------------------
-# ChatGPT ayudó a implementar la espera automática hasta que
-# aparecen los productos y sus precios.
-# ----------------------------------------------------------------
+'''
+----------------------- USO DE IA ------------------------------
+ChatGPT ayudó a implementar la espera automática hasta que aparecen los productos y sus precios.
+----------------------------------------------------------------
+'''
 def hay_productos(driver):
-
-    # Para WebDriverWait: comprueba si aparecen una categoría y un precio.
-
+    #Para WebDriverWait: comprueba si aparecen una categoría y un precio.
     try:
-
         texto = driver.find_element(By.TAG_NAME, 'body').text
-
         return (
             any(c in texto.upper() for c in CATEGORIAS)
             and re.search(
@@ -215,15 +189,14 @@ def hay_productos(driver):
                 re.IGNORECASE
             ) is not None
         )
-
     except Exception:
         return False
 
-
-# ----------------------- USO DE IA ------------------------------
-# Claude ayudó a adaptar la estructura del módulo para facilitar
-# su integración en el árbol binario del proyecto (proyecto.py).
-# ----------------------------------------------------------------
+'''
+#----------------------- USO DE IA ------------------------------
+Claude ayudó a adaptar la estructura del módulo para facilitar su integración en el árbol binario del proyecto.
+----------------------------------------------------------------
+'''
 def buscar(busqueda, tipos, plataformas):
     '''
     Busca en la tienda oficial de EA y devuelve una LISTA de diccionarios
@@ -233,40 +206,30 @@ def buscar(busqueda, tipos, plataformas):
 
     resultados = []
 
-    # EA solo vende para PC y ciertos tipos de artículo.
+    #EA solo vende para PC y ciertos tipos de artículo.
     if 'pc' not in plataformas or not any(t in TIPOS for t in tipos):
         return resultados
 
-    # Intentamos obtener el cambio actualizado del BCE.
+    #Intentamos obtener el cambio actualizado del BCE.
     try:
         cambio_usd = obtener_tipo_cambio()
-
     except Exception:
         cambio_usd = None
 
-    url = (
-        'https://store.ea.com/commerce/app/products'
-        '?search=' + quote(busqueda) + '&lang=es'
-    )
-
+    url = ('https://store.ea.com/commerce/app/products?search=' + quote(busqueda) + '&lang=es')
     driver = None
 
     try:
-
         driver = abrir_chrome()
-
         abrir_pagina(driver, url)
 
         # Esperamos como máximo 15 segundos a que aparezcan los productos.
         try:
             WebDriverWait(driver, 15).until(hay_productos)
-
-        except Exception:
-            # Si se agota la espera, analizamos el contenido disponible.
+        except Exception: #Pasado el tiempo, se analiza el contenido disponible.
             pass
 
         texto = driver.find_element(By.TAG_NAME, 'body').text
-
         lineas = [
             linea.strip()
             for linea in texto.split('\n')
@@ -275,16 +238,15 @@ def buscar(busqueda, tipos, plataformas):
 
         categorias = CATEGORIAS
 
-        # ----------------------- USO DE IA ----------------------
-        # ChatGPT ayudó a mejorar la extracción de nombres y precios,
-        # el filtrado de productos y la eliminación de duplicados.
-        # --------------------------------------------------------
+        '''
+        ----------------------- USO DE IA ----------------------
+        ChatGPT ayudó a mejorar la extracción de nombres y precios, el filtrado de productos y la eliminación de duplicados.
+        --------------------------------------------------------
+        '''
         i = 0
         vistos = []
         while i < len(lineas):
-
             categoria = lineas[i].upper()
-
             if categoria not in categorias:
                 i += 1
                 continue
@@ -293,32 +255,25 @@ def buscar(busqueda, tipos, plataformas):
             j = i + 1
             nombre = None
 
-            # Buscamos el nombre del producto.
+            #Buscamos el nombre del producto.
             while j < len(lineas):
-
                 linea = lineas[j]
-
                 if linea.upper() in categorias:
                     break
-
                 if linea.startswith('-') and '%' in linea:
                     j += 1
                     continue
-
                 if linea.upper() == 'COLLECTION':
                     j += 1
                     continue
-
                 if re.search(
                     r'(USD|US\$|\$|EUR|€)\s*\d|\d[\d.,]*\s*(USD|US\$|\$|EUR|€)',
                     linea,
                     re.IGNORECASE
                 ):
                     break
-
                 if linea.lower() == 'view':
                     break
-
                 if re.fullmatch(r'\d{4}', linea):
                     j += 1
                     continue
@@ -333,17 +288,13 @@ def buscar(busqueda, tipos, plataformas):
             k = j + 1
             precio = None
 
-            # Buscamos el precio del producto.
+            #Buscamos el precio del producto.
             while k < len(lineas):
-
                 linea = lineas[k]
-
                 if linea.upper() in categorias:
                     break
-
                 if linea.lower() == 'view':
                     break
-
                 precio_encontrado = convertir_precio(
                     linea,
                     cambio_usd
@@ -375,10 +326,8 @@ def buscar(busqueda, tipos, plataformas):
             i = max(k, i + 1)
 
     except Exception:
-        # Conservamos los resultados que ya se hayan encontrado.
-        pass
+        pass #Conservamos los resultados encontrados.
 
     finally:
         cerrar_chrome(driver)
-
     return resultados
